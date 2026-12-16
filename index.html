@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Pencarian Knowledge Management</title>
+  <!-- Tailwind CSS untuk tampilan modern & responsif -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS untuk membaca file Knowledge.xlsx langsung di browser -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="bg-sky-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Knowledge Management Search</h1>
+        <p class="text-sky-200 text-sm mt-1">Temukan materi Sharing Session, Best Practice, One Course Leader Sharing, & Inspirational Story</p>
+      </div>
+      <div class="text-sm bg-sky-800/80 px-4 py-2 rounded-lg border border-sky-700">
+        Total Materi: <span id="total-count" class="font-bold text-amber-300">0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Panel Filter & Pencarian -->
+  <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        
+        <!-- Search Input (Topik / Kata Kunci) -->
+        <div class="lg:col-span-2">
+          <label for="search-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            Cari Topik / Kata Kunci
+          </label>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Contoh: CFM56, Borescope, Power Apps, Welding..."
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600"
+          />
+        </div>
+
+        <!-- Filter Kategori -->
+        <div>
+          <label for="filter-kategori" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            Kategori
+          </label>
+          <select id="filter-kategori" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-sky-600 focus:outline-none">
+            <option value="">Semua Kategori</option>
+          </select>
+        </div>
+
+        <!-- Filter Tahun -->
+        <div>
+          <label for="filter-tahun" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            Tahun
+          </label>
+          <select id="filter-tahun" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-sky-600 focus:outline-none">
+            <option value="">Semua Tahun</option>
+          </select>
+        </div>
+
+        <!-- Filter Narasumber -->
+        <div>
+          <label for="filter-narasumber" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            Narasumber
+          </label>
+          <select id="filter-narasumber" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-sky-600 focus:outline-none">
+            <option value="">Semua Narasumber</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bar Info & Tombol Reset -->
+      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div id="result-info">Memuat data dari Knowledge.xlsx...</div>
+        <div class="flex items-center gap-3">
+          <!-- Opsi upload manual jika dibuka langsung tanpa local server -->
+          <label class="cursor-pointer text-sky-700 hover:underline font-medium">
+            <span>Muat File Excel Manual</span>
+            <input type="file" id="manual-file" accept=".xlsx,.xls" class="hidden" />
+          </label>
+          <button id="reset-btn" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium transition">
+            Reset Filter
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Area Hasil Pencarian -->
+    <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Kartu materi akan dirender di sini -->
+    </div>
+
+    <!-- State Kosong -->
+    <div id="empty-state" class="hidden text-center py-16 bg-white rounded-xl border border-slate-200">
+      <p class="text-lg font-semibold text-slate-700">Tidak ada materi yang sesuai</p>
+      <p class="text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian atau reset filter yang aktif.</p>
+    </div>
+  </main>
+
+  <script>
+    let allKnowledge = [];
+
+    // Warna badge berdasarkan kategori
+    const categoryColors = {
+      'Sharing Session': 'bg-blue-100 text-blue-800 border-blue-200',
+      'Best Practice': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      'One Course, Leader, Sharing': 'bg-amber-100 text-amber-800 border-amber-200',
+      'Inspirational Story': 'bg-purple-100 text-purple-800 border-purple-200'
+    };
+
+    // Fungsi menormalisasi data dari 4 sheet Excel
+    function parseWorkbook(workbook) {
+      const records = [];
+      workbook.SheetNames.forEach(sheetName => {
+        const sheet = workbook.Sheets[sheetName];
+        // Membaca mulai baris ke-2 (index 1) karena baris ke-1 kosong
+        const rows = XLSX.utils.sheet_to_json(sheet, { range: 1, defval: '' });
+
+        rows.forEach(row => {
+          const isStory = sheetName === 'Inspirational Story';
+          const tahun = String(isStory ? row['Year'] : row['Tahun']).trim();
+          const narasumber = String(isStory ? row['Name'] : row['Narasumber'])
+            .replace(/\u200b/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          const topik = isStory
+            ? `Inspirational Story - ${narasumber}`
+            : String(row['Topik']).replace(/\u200b/g, '').replace(/\s+/g, ' ').trim();
+          const link = String(row['Link']).trim();
+
+          if (tahun && link) {
+            records.push({
+              kategori: sheetName,
+              tahun: tahun,
+              topik: topik,
+              narasumber: narasumber,
+              link: link
+            });
+          }
+        });
+      });
+      return records;
+    }
+
+    // Mengisi opsi dropdown filter secara dinamis
+    function populateFilters(data) {
+      const kategoriSet = [...new Set(data.map(d => d.kategori))];
+      const tahunSet = [...new Set(data.map(d => d.tahun))].sort((a, b) => b.localeCompare(a));
+      const narasumberSet = [...new Set(data.map(d => d.narasumber))].sort((a, b) => a.localeCompare(b));
+
+      const fillSelect = (id, items) => {
+        const select = document.getElementById(id);
+        select.innerHTML = `<option value="">Semua (${items.length})</option>`;
+        items.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item;
+          opt.textContent = item;
+          select.appendChild(opt);
+        });
+      };
+
+      fillSelect('filter-kategori', kategoriSet);
+      fillSelect('filter-tahun', tahunSet);
+      fillSelect('filter-narasumber', narasumberSet);
+    }
+
+    // Mendeteksi jenis dokumen dari URL SharePoint
+    function getMediaBadge(url) {
+      const lower = url.toLowerCase();
+      if (lower.includes('.mp4') || lower.includes('.mov') || lower.includes('stream.aspx')) {
+        return { label: 'Video', style: 'text-rose-600 bg-rose-50' };
+      }
+      if (lower.includes('.pdf')) {
+        return { label: 'PDF', style: 'text-red-700 bg-red-50' };
+      }
+      return { label: 'Dokumen / Folder', style: 'text-slate-600 bg-slate-100' };
+    }
+
+    // Render kartu hasil ke layar
+    function renderResults(items) {
+      const grid = document.getElementById('results-grid');
+      const emptyState = document.getElementById('empty-state');
+      const resultInfo = document.getElementById('result-info');
+
+      resultInfo.textContent = `Menampilkan ${items.length} dari ${allKnowledge.length} materi`;
+
+      if (items.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = items.map(item => {
+        const badgeClass = categoryColors[item.kategori] || 'bg-slate-100 text-slate-800';
+        const media = getMediaBadge(item.link);
+
+        return `
+          <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${badgeClass}">
+                  ${item.kategori}
+                </span>
+                <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                  ${item.tahun}
+                </span>
+              </div>
+              <h2 class="text-base font-bold text-slate-900 leading-snug mb-2">
+                ${item.topik}
+              </h2>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100">
+              <div class="flex items-center justify-between text-xs text-slate-600 mb-3">
+                <span class="truncate pr-2" title="${item.narasumber}">
+                  👤 <strong>${item.narasumber}</strong>
+                </span>
+                <span class="px-2 py-0.5 rounded font-medium shrink-0 ${media.style}">
+                  ${media.label}
+                </span>
+              </div>
+              <a href="${item.link}" target="_blank" rel="noopener noreferrer"
+                 class="block w-full text-center bg-sky-700 hover:bg-sky-800 text-white text-sm font-medium py-2 px-4 rounded-lg transition">
+                Buka Materi ↗
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Logika filter gabungan
+    function applyFilters() {
+      const keyword = document.getElementById('search-input').value.toLowerCase().trim();
+      const kategori = document.getElementById('filter-kategori').value;
+      const tahun = document.getElementById('filter-tahun').value;
+      const narasumber = document.getElementById('filter-narasumber').value;
+
+      const filtered = allKnowledge.filter(item => {
+        const matchKeyword = !keyword ||
+          item.topik.toLowerCase().includes(keyword) ||
+          item.narasumber.toLowerCase().includes(keyword);
+        const matchKategori = !kategori || item.kategori === kategori;
+        const matchTahun = !tahun || item.tahun === tahun;
+        const matchNarasumber = !narasumber || item.narasumber === narasumber;
+
+        return matchKeyword && matchKategori && matchTahun && matchNarasumber;
+      });
+
+      renderResults(filtered);
+    }
+
+    // Inisialisasi data otomatis dari Knowledge.xlsx
+    async function initData() {
+      try {
+        const response = await fetch('Knowledge.xlsx');
+        if (!response.ok) throw new Error('File tidak ditemukan via fetch');
+        const arrayBuffer = await response.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+        
+        allKnowledge = parseWorkbook(workbook);
+        document.getElementById('total-count').textContent = allKnowledge.length;
+        populateFilters(allKnowledge);
+        renderResults(allKnowledge);
+      } catch (err) {
+        document.getElementById('result-info').innerHTML =
+          '<span class="text-amber-600 font-medium">Klik "Muat File Excel Manual" di kanan untuk memilih Knowledge.xlsx (jika dibuka langsung tanpa web server).</span>';
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('search-input').addEventListener('input', applyFilters);
+    document.getElementById('filter-kategori').addEventListener('change', applyFilters);
+    document.getElementById('filter-tahun').addEventListener('change', applyFilters);
+    document.getElementById('filter-narasumber').addEventListener('change', applyFilters);
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-kategori').value = '';
+      document.getElementById('filter-tahun').value = '';
+      document.getElementById('filter-narasumber').value = '';
+      applyFilters();
+    });
+
+    // Handler upload manual jika dibuka via file://
+    document.getElementById('manual-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const workbook = XLSX.read(evt.target.result, { type: 'array' });
+        allKnowledge = parseWorkbook(workbook);
+        document.getElementById('total-count').textContent = allKnowledge.length;
+        populateFilters(allKnowledge);
+        renderResults(allKnowledge);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    initData();
+  </script>
+</body>
+</html>
