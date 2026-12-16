@@ -26,16 +26,16 @@
     </div>
   </header>
 
-  <!-- Navigasi Tab: Pencarian Materi & Dashboard -->
+  <!-- Navigasi Tab: Dashboard & Pencarian Materi -->
   <div class="max-w-7xl mx-auto px-4 pt-5 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap gap-2">
-      <button type="button" id="btn-view-search" onclick="setActiveView('search')"
-        class="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-900 text-white shadow-sm transition">
-        Pencarian Materi
-      </button>
       <button type="button" id="btn-view-dashboard" onclick="setActiveView('dashboard')"
-        class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+        class="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-900 text-white shadow-sm transition">
         Dashboard
+      </button>
+      <button type="button" id="btn-view-search" onclick="setActiveView('search')"
+        class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+        Pencarian Materi
       </button>
     </div>
 
@@ -102,17 +102,8 @@
       </div>
     </div>
 
-    <!-- TAMPILAN 1: PENCARIAN MATERI -->
-    <section id="view-search">
-      <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-      <div id="empty-state" class="hidden text-center py-12 bg-white rounded-xl border border-slate-200">
-        <p class="text-slate-600 font-medium">Tidak ada materi yang sesuai dengan filter.</p>
-        <p class="text-xs text-slate-400 mt-1">Coba ubah kata kunci atau klik Reset Filter.</p>
-      </div>
-    </section>
-
-    <!-- TAMPILAN 2: DASHBOARD -->
-    <section id="view-dashboard" class="hidden space-y-6">
+    <!-- TAMPILAN 1: DASHBOARD (Ditampilkan di awal) -->
+    <section id="view-dashboard" class="space-y-6">
       <!-- 4 Kartu KPI -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
@@ -159,6 +150,15 @@
         <div id="top-speakers-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm"></div>
       </div>
     </section>
+
+    <!-- TAMPILAN 2: PENCARIAN MATERI -->
+    <section id="view-search" class="hidden">
+      <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="empty-state" class="hidden text-center py-12 bg-white rounded-xl border border-slate-200">
+        <p class="text-slate-600 font-medium">Tidak ada materi yang sesuai dengan filter.</p>
+        <p class="text-xs text-slate-400 mt-1">Coba ubah kata kunci atau klik Reset Filter.</p>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -195,37 +195,36 @@
         .replace(/"/g, '&quot;');
     }
 
-function parseWorkbook(workbook) {
-  const allRows = [];
+    function parseWorkbook(workbook) {
+      const allRows = [];
 
-  workbook.SheetNames.forEach(sheetName => {
-    const worksheet = workbook.Sheets[sheetName];
-    const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+      workbook.SheetNames.forEach(sheetName => {
+        const worksheet = workbook.Sheets[sheetName];
+        const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
 
-    rawRows.forEach(row => {
-      const judul = getField(row, ['Judul', 'judul', 'Title', 'title', 'Topik', 'topik', 'Materi', 'materi']);
-      const narasumber = getField(row, ['Narasumber', 'narasumber', 'Speaker', 'speaker', 'Pemateri', 'pemateri']);
-      const kategori = getField(row, ['Kategori', 'kategori', 'Category', 'category', 'Jenis', 'jenis']) || sheetName || 'Umum';
-      const tahun = getField(row, ['Tahun', 'tahun', 'Year', 'year', 'Tanggal', 'tanggal']).slice(0, 4) || 'N/A';
-      const ringkasan = getField(row, ['Ringkasan', 'ringkasan', 'Deskripsi', 'deskripsi', 'Summary', 'summary', 'Keterangan', 'keterangan']);
-      const link = getField(row, ['Link', 'link', 'URL', 'url', 'Tautan', 'tautan', 'SharePoint', 'sharepoint']);
+        rawRows.forEach(row => {
+          const judul = getField(row, ['Judul', 'judul', 'Title', 'title', 'Topik', 'topik', 'Materi', 'materi']);
+          const narasumber = getField(row, ['Narasumber', 'narasumber', 'Speaker', 'speaker', 'Pemateri', 'pemateri']);
+          const kategori = getField(row, ['Kategori', 'kategori', 'Category', 'category', 'Jenis', 'jenis']) || sheetName || 'Umum';
+          const tahun = getField(row, ['Tahun', 'tahun', 'Year', 'year', 'Tanggal', 'tanggal']).slice(0, 4) || 'N/A';
+          const ringkasan = getField(row, ['Ringkasan', 'ringkasan', 'Deskripsi', 'deskripsi', 'Summary', 'summary', 'Keterangan', 'keterangan']);
+          const link = getField(row, ['Link', 'link', 'URL', 'url', 'Tautan', 'tautan', 'SharePoint', 'sharepoint']);
 
-      // Lewati baris yang benar-benar kosong
-      if (!judul && !narasumber && !ringkasan && !link) return;
+          if (!judul && !narasumber && !ringkasan && !link) return;
 
-      allRows.push({
-        judul: judul || 'Tanpa Judul',
-        kategori,
-        tahun,
-        narasumber: narasumber || '-',
-        ringkasan,
-        link
+          allRows.push({
+            judul: judul || 'Tanpa Judul',
+            kategori,
+            tahun,
+            narasumber: narasumber || '-',
+            ringkasan,
+            link
+          });
+        });
       });
-    });
-  });
 
-  return allRows;
-}
+      return allRows;
+    }
 
     function populateFilters(data) {
       const kategoriSelect = document.getElementById('filter-kategori');
@@ -357,7 +356,6 @@ function parseWorkbook(workbook) {
         ? sortedYears[sortedYears.length - 1]
         : '-';
 
-      // Top Narasumber
       const topSpeakers = Object.entries(speakerCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
       document.getElementById('top-speakers-list').innerHTML = topSpeakers.length
         ? topSpeakers.map(([name, count], idx) => `
@@ -368,7 +366,6 @@ function parseWorkbook(workbook) {
           `).join('')
         : '<p class="text-slate-400">Belum ada data narasumber.</p>';
 
-      // Grafik Kategori (Bar Chart)
       if (chartKategori) chartKategori.destroy();
       chartKategori = new Chart(document.getElementById('chart-kategori'), {
         type: 'bar',
@@ -388,7 +385,6 @@ function parseWorkbook(workbook) {
         }
       });
 
-      // Grafik Tahun (Line / Area Chart)
       if (chartTahun) chartTahun.destroy();
       chartTahun = new Chart(document.getElementById('chart-tahun'), {
         type: 'line',
@@ -426,6 +422,7 @@ function parseWorkbook(workbook) {
         populateFilters(allKnowledge);
         renderResults(filteredKnowledge);
         updateDashboard(filteredKnowledge);
+        setActiveView('dashboard');
       } catch (err) {
         console.error(err);
         document.getElementById('manual-upload-box').classList.remove('hidden');
@@ -459,6 +456,7 @@ function parseWorkbook(workbook) {
         populateFilters(allKnowledge);
         renderResults(filteredKnowledge);
         updateDashboard(filteredKnowledge);
+        setActiveView('dashboard');
       };
       reader.readAsArrayBuffer(file);
     });
