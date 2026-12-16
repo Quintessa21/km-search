@@ -4,42 +4,59 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal Pencarian Knowledge Management</title>
-  <!-- Tailwind CSS untuk tampilan modern & responsif -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS untuk membaca file Knowledge.xlsx langsung di browser -->
+  <!-- SheetJS untuk membaca file Knowledge.xlsx -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js untuk grafik KPI Dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
 
   <!-- Header -->
   <header class="bg-sky-900 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">Knowledge Management Search</h1>
-        <p class="text-sky-200 text-sm mt-1">Temukan materi Sharing Session, Best Practice, One Course Leader Sharing, & Inspirational Story</p>
+        <h1 class="text-2xl font-bold tracking-tight">Knowledge Management Portal</h1>
+        <p class="text-sky-200 text-sm mt-1">Temukan materi Sharing Session, Best Practice, One Course Leader Sharing, dan Inspirational Story</p>
       </div>
-      <div class="text-sm bg-sky-800/80 px-4 py-2 rounded-lg border border-sky-700">
+      <div class="text-sm bg-sky-800/80 px-4 py-2 rounded-lg border border-sky-700 self-start sm:self-auto">
         Total Materi: <span id="total-count" class="font-bold text-amber-300">0</span>
       </div>
     </div>
   </header>
 
+  <!-- Navigasi Tab: Pencarian Materi & Dashboard -->
+  <div class="max-w-7xl mx-auto px-4 pt-5 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap gap-2">
+      <button type="button" id="btn-view-search" onclick="setActiveView('search')"
+        class="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-900 text-white shadow-sm transition">
+        Pencarian Materi
+      </button>
+      <button type="button" id="btn-view-dashboard" onclick="setActiveView('dashboard')"
+        class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+        Dashboard
+      </button>
+    </div>
+
+    <!-- Upload Manual (cadangan jika dibuka langsung via file://) -->
+    <div id="manual-upload-box" class="hidden text-xs text-slate-600 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg flex items-center gap-2">
+      <span>Muat manual Excel:</span>
+      <input type="file" id="manual-file" accept=".xlsx,.xls,.csv" class="text-xs" />
+    </div>
+  </div>
+
   <!-- Panel Filter & Pencarian -->
-  <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-6">
+  <main class="max-w-7xl mx-auto px-4 py-5 sm:px-6 lg:px-8 space-y-6">
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        
-        <!-- Search Input (Topik / Kata Kunci) -->
+        <!-- Search Input -->
         <div class="lg:col-span-2">
           <label for="search-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
             Cari Topik / Kata Kunci
           </label>
-          <input
-            type="text"
-            id="search-input"
-            placeholder="Contoh: CFM56, Borescope, Power Apps, Welding..."
-            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600"
-          />
+          <input type="text" id="search-input" placeholder="Ketik judul, topik, kata kunci, atau narasumber..."
+            class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600" />
         </div>
 
         <!-- Filter Kategori -->
@@ -47,7 +64,8 @@
           <label for="filter-kategori" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
             Kategori
           </label>
-          <select id="filter-kategori" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-sky-600 focus:outline-none">
+          <select id="filter-kategori"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600">
             <option value="">Semua Kategori</option>
           </select>
         </div>
@@ -57,7 +75,8 @@
           <label for="filter-tahun" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
             Tahun
           </label>
-          <select id="filter-tahun" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-sky-600 focus:outline-none">
+          <select id="filter-tahun"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600">
             <option value="">Semua Tahun</option>
           </select>
         </div>
@@ -67,120 +86,168 @@
           <label for="filter-narasumber" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
             Narasumber
           </label>
-          <select id="filter-narasumber" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-sky-600 focus:outline-none">
+          <select id="filter-narasumber"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600">
             <option value="">Semua Narasumber</option>
           </select>
         </div>
       </div>
 
-      <!-- Bar Info & Tombol Reset -->
-      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-        <div id="result-info">Memuat data dari Knowledge.xlsx...</div>
-        <div class="flex items-center gap-3">
-          <!-- Opsi upload manual jika dibuka langsung tanpa local server -->
-          <label class="cursor-pointer text-sky-700 hover:underline font-medium">
-            <span>Muat File Excel Manual</span>
-            <input type="file" id="manual-file" accept=".xlsx,.xls" class="hidden" />
-          </label>
-          <button id="reset-btn" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium transition">
-            Reset Filter
-          </button>
-        </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <p id="result-info" class="text-xs text-slate-500">Memuat data dari Knowledge.xlsx...</p>
+        <button type="button" id="reset-btn"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          Reset Filter
+        </button>
       </div>
     </div>
 
-    <!-- Area Hasil Pencarian -->
-    <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <!-- Kartu materi akan dirender di sini -->
-    </div>
+    <!-- TAMPILAN 1: PENCARIAN MATERI -->
+    <section id="view-search">
+      <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="empty-state" class="hidden text-center py-12 bg-white rounded-xl border border-slate-200">
+        <p class="text-slate-600 font-medium">Tidak ada materi yang sesuai dengan filter.</p>
+        <p class="text-xs text-slate-400 mt-1">Coba ubah kata kunci atau klik Reset Filter.</p>
+      </div>
+    </section>
 
-    <!-- State Kosong -->
-    <div id="empty-state" class="hidden text-center py-16 bg-white rounded-xl border border-slate-200">
-      <p class="text-lg font-semibold text-slate-700">Tidak ada materi yang sesuai</p>
-      <p class="text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian atau reset filter yang aktif.</p>
-    </div>
+    <!-- TAMPILAN 2: DASHBOARD -->
+    <section id="view-dashboard" class="hidden space-y-6">
+      <!-- 4 Kartu KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Materi</p>
+          <p id="kpi-total-materi" class="text-3xl font-bold text-slate-900 mt-2">0</p>
+          <p class="text-xs text-slate-400 mt-1">Sesuai filter aktif</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Narasumber</p>
+          <p id="kpi-total-narasumber" class="text-3xl font-bold text-slate-900 mt-2">0</p>
+          <p class="text-xs text-slate-400 mt-1">Narasumber unik</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kategori Terbanyak</p>
+          <p id="kpi-top-kategori" class="text-lg font-bold text-sky-900 mt-2 truncate">-</p>
+          <p class="text-xs text-slate-400 mt-1">Berdasarkan jumlah materi</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tahun Terbaru</p>
+          <p id="kpi-tahun-terbaru" class="text-3xl font-bold text-slate-900 mt-2">-</p>
+          <p class="text-xs text-slate-400 mt-1">Periode data tercatat</p>
+        </div>
+      </div>
+
+      <!-- 2 Grafik Utama -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <h2 class="text-base font-bold text-slate-800 mb-3">Jumlah Materi per Kategori</h2>
+          <canvas id="chart-kategori" height="190"></canvas>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <h2 class="text-base font-bold text-slate-800 mb-3">Tren Jumlah Materi per Tahun</h2>
+          <canvas id="chart-tahun" height="190"></canvas>
+        </div>
+      </div>
+
+      <!-- Rekap Top Narasumber -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 mb-3">Top Narasumber</h2>
+        <div id="top-speakers-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm"></div>
+      </div>
+    </section>
   </main>
 
   <script>
     let allKnowledge = [];
+    let filteredKnowledge = [];
+    let chartKategori = null;
+    let chartTahun = null;
 
-    // Warna badge berdasarkan kategori
-    const categoryColors = {
-      'Sharing Session': 'bg-blue-100 text-blue-800 border-blue-200',
-      'Best Practice': 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      'One Course, Leader, Sharing': 'bg-amber-100 text-amber-800 border-amber-200',
-      'Inspirational Story': 'bg-purple-100 text-purple-800 border-purple-200'
-    };
-
-    // Fungsi menormalisasi data dari 4 sheet Excel
-    function parseWorkbook(workbook) {
-      const records = [];
-      workbook.SheetNames.forEach(sheetName => {
-        const sheet = workbook.Sheets[sheetName];
-        // Membaca mulai baris ke-2 (index 1) karena baris ke-1 kosong
-        const rows = XLSX.utils.sheet_to_json(sheet, { range: 1, defval: '' });
-
-        rows.forEach(row => {
-          const isStory = sheetName === 'Inspirational Story';
-          const tahun = String(isStory ? row['Year'] : row['Tahun']).trim();
-          const narasumber = String(isStory ? row['Name'] : row['Narasumber'])
-            .replace(/\u200b/g, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-          const topik = isStory
-            ? `Inspirational Story - ${narasumber}`
-            : String(row['Topik']).replace(/\u200b/g, '').replace(/\s+/g, ' ').trim();
-          const link = String(row['Link']).trim();
-
-          if (tahun && link) {
-            records.push({
-              kategori: sheetName,
-              tahun: tahun,
-              topik: topik,
-              narasumber: narasumber,
-              link: link
-            });
-          }
-        });
+    function getField(row, keys) {
+      if (!row || typeof row !== 'object') return '';
+      for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') {
+          return String(row[k]).trim();
+        }
+      }
+      const lower = {};
+      Object.keys(row).forEach(prop => {
+        lower[prop.toLowerCase().trim()] = row[prop];
       });
-      return records;
+      for (const k of keys) {
+        const val = lower[k.toLowerCase().trim()];
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          return String(val).trim();
+        }
+      }
+      return '';
     }
 
-    // Mengisi opsi dropdown filter secara dinamis
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parseWorkbook(workbook) {
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+      const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+      return rawRows.map(row => ({
+        judul: getField(row, ['Judul', 'judul', 'Title', 'title', 'Topik', 'topik', 'Materi', 'materi']) || 'Tanpa Judul',
+        kategori: getField(row, ['Kategori', 'kategori', 'Category', 'category', 'Jenis', 'jenis']) || 'Umum',
+        tahun: getField(row, ['Tahun', 'tahun', 'Year', 'year', 'Tanggal', 'tanggal']).slice(0, 4) || 'N/A',
+        narasumber: getField(row, ['Narasumber', 'narasumber', 'Speaker', 'speaker', 'Pemateri', 'pemateri']) || '-',
+        ringkasan: getField(row, ['Ringkasan', 'ringkasan', 'Deskripsi', 'deskripsi', 'Summary', 'summary', 'Keterangan', 'keterangan']),
+        link: getField(row, ['Link', 'link', 'URL', 'url', 'Tautan', 'tautan', 'SharePoint', 'sharepoint'])
+      }));
+    }
+
     function populateFilters(data) {
-      const kategoriSet = [...new Set(data.map(d => d.kategori))];
-      const tahunSet = [...new Set(data.map(d => d.tahun))].sort((a, b) => b.localeCompare(a));
-      const narasumberSet = [...new Set(data.map(d => d.narasumber))].sort((a, b) => a.localeCompare(b));
+      const kategoriSelect = document.getElementById('filter-kategori');
+      const tahunSelect = document.getElementById('filter-tahun');
+      const narasumberSelect = document.getElementById('filter-narasumber');
 
-      const fillSelect = (id, items) => {
-        const select = document.getElementById(id);
-        select.innerHTML = `<option value="">Semua (${items.length})</option>`;
-        items.forEach(item => {
-          const opt = document.createElement('option');
-          opt.value = item;
-          opt.textContent = item;
-          select.appendChild(opt);
-        });
-      };
+      const categories = [...new Set(data.map(d => d.kategori).filter(Boolean))].sort();
+      const years = [...new Set(data.map(d => d.tahun).filter(d => d && d !== 'N/A'))].sort().reverse();
+      const speakers = [...new Set(data.map(d => d.narasumber).filter(d => d && d !== '-'))].sort();
 
-      fillSelect('filter-kategori', kategoriSet);
-      fillSelect('filter-tahun', tahunSet);
-      fillSelect('filter-narasumber', narasumberSet);
+      kategoriSelect.innerHTML = '<option value="">Semua Kategori</option>' +
+        categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      tahunSelect.innerHTML = '<option value="">Semua Tahun</option>' +
+        years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
+
+      narasumberSelect.innerHTML = '<option value="">Semua Narasumber</option>' +
+        speakers.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
     }
 
-    // Mendeteksi jenis dokumen dari URL SharePoint
-    function getMediaBadge(url) {
-      const lower = url.toLowerCase();
-      if (lower.includes('.mp4') || lower.includes('.mov') || lower.includes('stream.aspx')) {
-        return { label: 'Video', style: 'text-rose-600 bg-rose-50' };
-      }
-      if (lower.includes('.pdf')) {
-        return { label: 'PDF', style: 'text-red-700 bg-red-50' };
-      }
-      return { label: 'Dokumen / Folder', style: 'text-slate-600 bg-slate-100' };
+    function applyFilters() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const kat = document.getElementById('filter-kategori').value;
+      const thn = document.getElementById('filter-tahun').value;
+      const nar = document.getElementById('filter-narasumber').value;
+
+      filteredKnowledge = allKnowledge.filter(item => {
+        const matchKat = !kat || item.kategori === kat;
+        const matchThn = !thn || item.tahun === thn;
+        const matchNar = !nar || item.narasumber === nar;
+        const hay = `${item.judul} ${item.kategori} ${item.tahun} ${item.narasumber} ${item.ringkasan}`.toLowerCase();
+        const matchQ = !q || hay.includes(q);
+        return matchKat && matchThn && matchNar && matchQ;
+      });
+
+      renderResults(filteredKnowledge);
+      updateDashboard(filteredKnowledge);
     }
 
-    // Render kartu hasil ke layar
     function renderResults(items) {
       const grid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
@@ -188,7 +255,7 @@
 
       resultInfo.textContent = `Menampilkan ${items.length} dari ${allKnowledge.length} materi`;
 
-      if (items.length === 0) {
+      if (!items.length) {
         grid.innerHTML = '';
         emptyState.classList.remove('hidden');
         return;
@@ -196,84 +263,160 @@
 
       emptyState.classList.add('hidden');
       grid.innerHTML = items.map(item => {
-        const badgeClass = categoryColors[item.kategori] || 'bg-slate-100 text-slate-800';
-        const media = getMediaBadge(item.link);
-
+        const safeLink = item.link && /^https?:\/\//i.test(item.link) ? item.link : '';
         return `
-          <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+          <article class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${badgeClass}">
-                  ${item.kategori}
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
+                  ${escapeHtml(item.kategori)}
                 </span>
-                <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                  ${item.tahun}
-                </span>
+                <span class="text-xs font-medium text-slate-500">${escapeHtml(item.tahun)}</span>
               </div>
-              <h2 class="text-base font-bold text-slate-900 leading-snug mb-2">
-                ${item.topik}
-              </h2>
+              <h3 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(item.judul)}</h3>
+              <p class="text-xs text-slate-600 mt-1.5"><span class="font-semibold">Narasumber:</span> ${escapeHtml(item.narasumber)}</p>
+              ${item.ringkasan ? `<p class="text-sm text-slate-600 mt-2.5 line-clamp-3">${escapeHtml(item.ringkasan)}</p>` : ''}
             </div>
-
-            <div class="mt-4 pt-3 border-t border-slate-100">
-              <div class="flex items-center justify-between text-xs text-slate-600 mb-3">
-                <span class="truncate pr-2" title="${item.narasumber}">
-                  👤 <strong>${item.narasumber}</strong>
-                </span>
-                <span class="px-2 py-0.5 rounded font-medium shrink-0 ${media.style}">
-                  ${media.label}
-                </span>
+            ${safeLink ? `
+              <div class="mt-4 pt-3 border-t border-slate-100">
+                <a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center text-xs font-semibold text-sky-700 hover:text-sky-900">
+                  Buka Materi →
+                </a>
               </div>
-              <a href="${item.link}" target="_blank" rel="noopener noreferrer"
-                 class="block w-full text-center bg-sky-700 hover:bg-sky-800 text-white text-sm font-medium py-2 px-4 rounded-lg transition">
-                Buka Materi ↗
-              </a>
-            </div>
+            ` : ''}
           </article>
         `;
       }).join('');
     }
 
-    // Logika filter gabungan
-    function applyFilters() {
-      const keyword = document.getElementById('search-input').value.toLowerCase().trim();
-      const kategori = document.getElementById('filter-kategori').value;
-      const tahun = document.getElementById('filter-tahun').value;
-      const narasumber = document.getElementById('filter-narasumber').value;
+    function setActiveView(view) {
+      const isDash = view === 'dashboard';
+      document.getElementById('view-dashboard').classList.toggle('hidden', !isDash);
+      document.getElementById('view-search').classList.toggle('hidden', isDash);
 
-      const filtered = allKnowledge.filter(item => {
-        const matchKeyword = !keyword ||
-          item.topik.toLowerCase().includes(keyword) ||
-          item.narasumber.toLowerCase().includes(keyword);
-        const matchKategori = !kategori || item.kategori === kategori;
-        const matchTahun = !tahun || item.tahun === tahun;
-        const matchNarasumber = !narasumber || item.narasumber === narasumber;
+      document.getElementById('btn-view-dashboard').className = isDash
+        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-sky-900 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition';
 
-        return matchKeyword && matchKategori && matchTahun && matchNarasumber;
-      });
+      document.getElementById('btn-view-search').className = !isDash
+        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-sky-900 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition';
 
-      renderResults(filtered);
-    }
-
-    // Inisialisasi data otomatis dari Knowledge.xlsx
-    async function initData() {
-      try {
-        const response = await fetch('Knowledge.xlsx');
-        if (!response.ok) throw new Error('File tidak ditemukan via fetch');
-        const arrayBuffer = await response.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-        
-        allKnowledge = parseWorkbook(workbook);
-        document.getElementById('total-count').textContent = allKnowledge.length;
-        populateFilters(allKnowledge);
-        renderResults(allKnowledge);
-      } catch (err) {
-        document.getElementById('result-info').innerHTML =
-          '<span class="text-amber-600 font-medium">Klik "Muat File Excel Manual" di kanan untuk memilih Knowledge.xlsx (jika dibuka langsung tanpa web server).</span>';
+      if (isDash) {
+        updateDashboard(filteredKnowledge);
       }
     }
 
-    // Event Listeners
+    function updateDashboard(rows) {
+      const list = Array.isArray(rows) ? rows : [];
+      document.getElementById('kpi-total-materi').textContent = list.length;
+
+      const speakerCounts = {};
+      const catCounts = {};
+      const yearCounts = {};
+
+      list.forEach(r => {
+        const nar = r.narasumber && r.narasumber !== '-' ? r.narasumber : '';
+        if (nar) speakerCounts[nar] = (speakerCounts[nar] || 0) + 1;
+
+        const kat = r.kategori || 'Umum';
+        catCounts[kat] = (catCounts[kat] || 0) + 1;
+
+        if (r.tahun && r.tahun !== 'N/A') {
+          yearCounts[r.tahun] = (yearCounts[r.tahun] || 0) + 1;
+        }
+      });
+
+      document.getElementById('kpi-total-narasumber').textContent = Object.keys(speakerCounts).length;
+
+      const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+      document.getElementById('kpi-top-kategori').textContent = sortedCats.length
+        ? `${sortedCats[0][0]} (${sortedCats[0][1]})`
+        : '-';
+
+      const sortedYears = Object.keys(yearCounts).sort();
+      document.getElementById('kpi-tahun-terbaru').textContent = sortedYears.length
+        ? sortedYears[sortedYears.length - 1]
+        : '-';
+
+      // Top Narasumber
+      const topSpeakers = Object.entries(speakerCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      document.getElementById('top-speakers-list').innerHTML = topSpeakers.length
+        ? topSpeakers.map(([name, count], idx) => `
+            <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span class="font-medium text-slate-800 truncate">${idx + 1}. ${escapeHtml(name)}</span>
+              <span class="text-xs font-bold px-2 py-1 rounded bg-sky-100 text-sky-800 ml-2">${count} materi</span>
+            </div>
+          `).join('')
+        : '<p class="text-slate-400">Belum ada data narasumber.</p>';
+
+      // Grafik Kategori (Bar Chart)
+      if (chartKategori) chartKategori.destroy();
+      chartKategori = new Chart(document.getElementById('chart-kategori'), {
+        type: 'bar',
+        data: {
+          labels: sortedCats.map(c => c[0]),
+          datasets: [{
+            label: 'Jumlah Materi',
+            data: sortedCats.map(c => c[1]),
+            backgroundColor: '#0284c7',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      // Grafik Tahun (Line / Area Chart)
+      if (chartTahun) chartTahun.destroy();
+      chartTahun = new Chart(document.getElementById('chart-tahun'), {
+        type: 'line',
+        data: {
+          labels: sortedYears,
+          datasets: [{
+            label: 'Jumlah Materi',
+            data: sortedYears.map(y => yearCounts[y]),
+            borderColor: '#0369a1',
+            backgroundColor: 'rgba(2, 132, 199, 0.18)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    async function initData() {
+      try {
+        const res = await fetch('./Knowledge.xlsx?v=' + Date.now());
+        if (!res.ok) throw new Error('Gagal mengambil Knowledge.xlsx');
+        const arrayBuffer = await res.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+
+        allKnowledge = parseWorkbook(workbook);
+        filteredKnowledge = [...allKnowledge];
+
+        document.getElementById('total-count').textContent = allKnowledge.length;
+        populateFilters(allKnowledge);
+        renderResults(filteredKnowledge);
+        updateDashboard(filteredKnowledge);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('manual-upload-box').classList.remove('hidden');
+        document.getElementById('result-info').textContent =
+          'Tidak dapat memuat Knowledge.xlsx otomatis (gunakan Live Server / GitHub Pages atau pilih file manual).';
+      }
+    }
+
     document.getElementById('search-input').addEventListener('input', applyFilters);
     document.getElementById('filter-kategori').addEventListener('change', applyFilters);
     document.getElementById('filter-tahun').addEventListener('change', applyFilters);
@@ -287,17 +430,18 @@
       applyFilters();
     });
 
-    // Handler upload manual jika dibuka via file://
-    document.getElementById('manual-file').addEventListener('change', (e) => {
+    document.getElementById('manual-file').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (evt) => {
+      reader.onload = evt => {
         const workbook = XLSX.read(evt.target.result, { type: 'array' });
         allKnowledge = parseWorkbook(workbook);
+        filteredKnowledge = [...allKnowledge];
         document.getElementById('total-count').textContent = allKnowledge.length;
         populateFilters(allKnowledge);
-        renderResults(allKnowledge);
+        renderResults(filteredKnowledge);
+        updateDashboard(filteredKnowledge);
       };
       reader.readAsArrayBuffer(file);
     });
