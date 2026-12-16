@@ -195,20 +195,37 @@
         .replace(/"/g, '&quot;');
     }
 
-    function parseWorkbook(workbook) {
-      const firstSheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[firstSheetName];
-      const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+function parseWorkbook(workbook) {
+  const allRows = [];
 
-      return rawRows.map(row => ({
-        judul: getField(row, ['Judul', 'judul', 'Title', 'title', 'Topik', 'topik', 'Materi', 'materi']) || 'Tanpa Judul',
-        kategori: getField(row, ['Kategori', 'kategori', 'Category', 'category', 'Jenis', 'jenis']) || 'Umum',
-        tahun: getField(row, ['Tahun', 'tahun', 'Year', 'year', 'Tanggal', 'tanggal']).slice(0, 4) || 'N/A',
-        narasumber: getField(row, ['Narasumber', 'narasumber', 'Speaker', 'speaker', 'Pemateri', 'pemateri']) || '-',
-        ringkasan: getField(row, ['Ringkasan', 'ringkasan', 'Deskripsi', 'deskripsi', 'Summary', 'summary', 'Keterangan', 'keterangan']),
-        link: getField(row, ['Link', 'link', 'URL', 'url', 'Tautan', 'tautan', 'SharePoint', 'sharepoint'])
-      }));
-    }
+  workbook.SheetNames.forEach(sheetName => {
+    const worksheet = workbook.Sheets[sheetName];
+    const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+    rawRows.forEach(row => {
+      const judul = getField(row, ['Judul', 'judul', 'Title', 'title', 'Topik', 'topik', 'Materi', 'materi']);
+      const narasumber = getField(row, ['Narasumber', 'narasumber', 'Speaker', 'speaker', 'Pemateri', 'pemateri']);
+      const kategori = getField(row, ['Kategori', 'kategori', 'Category', 'category', 'Jenis', 'jenis']) || sheetName || 'Umum';
+      const tahun = getField(row, ['Tahun', 'tahun', 'Year', 'year', 'Tanggal', 'tanggal']).slice(0, 4) || 'N/A';
+      const ringkasan = getField(row, ['Ringkasan', 'ringkasan', 'Deskripsi', 'deskripsi', 'Summary', 'summary', 'Keterangan', 'keterangan']);
+      const link = getField(row, ['Link', 'link', 'URL', 'url', 'Tautan', 'tautan', 'SharePoint', 'sharepoint']);
+
+      // Lewati baris yang benar-benar kosong
+      if (!judul && !narasumber && !ringkasan && !link) return;
+
+      allRows.push({
+        judul: judul || 'Tanpa Judul',
+        kategori,
+        tahun,
+        narasumber: narasumber || '-',
+        ringkasan,
+        link
+      });
+    });
+  });
+
+  return allRows;
+}
 
     function populateFilters(data) {
       const kategoriSelect = document.getElementById('filter-kategori');
